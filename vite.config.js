@@ -5,15 +5,6 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   base: "/football-viz/",
-  server: {
-    proxy: {
-      '/api': {
-        target: 'https://v3.football.api-sports.io',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '')
-      }
-    }
-  },
   build: {
     rollupOptions: {
       output: {
