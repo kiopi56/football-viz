@@ -5,9 +5,6 @@
  * - Supabase から fixture / goal_events を取得
  * - Claude API（claude-haiku-4-5）でナラティブを生成（Supabase Edge Function 経由）
  * - useTeamData で 3 シーズン分の byTime データを読み込み
- *
- * ⚠️ VITE_GEMINI_API_KEY はビルドバンドルに含まれます。
- *    個人・デモ用途以外では Supabase Edge Function 等のサーバーサイドを経由してください。
  */
 
 import { useState, useEffect } from "react";
@@ -72,7 +69,7 @@ function computeHalfStats(data) {
 }
 
 // ── AI ナラティブ生成（Supabase Edge Function 経由） ─────────────
-// GEMINI_API_KEY はフロントに露出せず Supabase Secrets で管理する
+// ANTHROPIC_API_KEY はフロントに露出せず Supabase Secrets で管理する
 async function generateNarrative(prompt) {
   const { data, error } = await supabase.functions.invoke("ai-analysis", {
     body: { prompt },

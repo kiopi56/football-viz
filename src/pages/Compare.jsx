@@ -145,9 +145,9 @@ function calcAvgStats(json) {
 }
 
 // ── AI 比較分析（Supabase Edge Function 経由） ───────────────
-// GEMINI_API_KEY はフロントに露出せず Supabase Secrets で管理する
+// ANTHROPIC_API_KEY はフロントに露出せず Supabase Secrets で管理する
 
-async function callGemini(prompt) {
+async function callAiAnalysis(prompt) {
   const { data, error } = await supabase.functions.invoke("ai-analysis", {
     body: { prompt },
   });
@@ -288,7 +288,7 @@ ${teamB.name}: 総得点${statsB.scored}（前半${statsB.htScored}/後半${stat
     `.trim();
 
     try {
-      const raw = await callGemini(prompt);
+      const raw = await callAiAnalysis(prompt);
       try {
         const cleaned = raw.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
         const parsed  = JSON.parse(cleaned);
@@ -484,7 +484,7 @@ ${teamB.name}: 総得点${statsB.scored}（前半${statsB.htScored}/後半${stat
               <div style={{ padding: "1.5rem" }}>
                 {!aiData && !generating && !genError && (
                   <div style={{ fontSize: "0.85rem", color: C.muted2, textAlign: "center", padding: "1.5rem 0" }}>
-                    「比較分析を生成」ボタンを押すと Gemini AI が2チームを分析します
+                    「比較分析を生成」ボタンを押すと AI（Claude）が2チームを分析します
                   </div>
                 )}
                 {genError && (
