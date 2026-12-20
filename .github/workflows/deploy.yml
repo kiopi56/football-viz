@@ -35,7 +35,6 @@ jobs:
           VITE_SUPABASE_URL:      "https://ajebyprcmqelkialuuqf.supabase.co"
           VITE_SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFqZWJ5cHJjbXFlbGtpYWx1dXFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE5MzQwMzIsImV4cCI6MjA4NzUxMDAzMn0.sbAhJmamM8QIc-asjXBoR97mfx_5FAGGHrzU5hWUZ7w"
           VITE_GOOGLE_CLIENT_ID:  "77369284206-4gemh02btkub0j0cn62g5e99lmokpp2l.apps.googleusercontent.com"
-          VITE_GEMINI_API_KEY:    ${{ secrets.VITE_GEMINI_API_KEY }}
 
       - name: Deploy to gh-pages
         uses: peaceiris/actions-gh-pages@v4

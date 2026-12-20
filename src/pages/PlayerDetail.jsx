@@ -4,13 +4,14 @@
  * 選手詳細ページ。
  * 1. public/data/{team}-{season}.json の scorers 配列から検索
  * 2. 見つからない場合 player-index-2025.json から補完（全チーム649選手）
- * 3. それでも見つからない場合 api-sports.io から直接取得（season=2025→2024）
+ * 3. それでも見つからない場合 Edge Function（player-info）経由で api-sports.io から取得
  */
 
 import { useMemo, useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useMultiTeamData } from "../hooks/useMultiTeamData";
 import { TEAMS_BY_ID, TEAMS_BY_SLUG } from "../data/teams";
+import { supabase } from "../lib/supabase";
 
 // ── 定数 ─────────────────────────────────────────────────────
 
@@ -47,44 +48,19 @@ function g90(goals, appearances) {
 
 // ── 非スコアラー用フォールバック ──────────────────────────────
 // ① player-index-2025.json（全チーム649選手）から検索
-// ② なければ api-sports.io から直接取得（season=2025 → 2024）
+// ② なければ Edge Function（player-info）経由で api-sports.io から取得
 
 const POS_LABEL      = { G: "GK", D: "DF", M: "MF", F: "FW" };
 const FALLBACK_COLOR = "#00ff85";
 
-function mapApiPosition(apiPos) {
-  if (!apiPos) return null;
-  const p = apiPos.toLowerCase();
-  if (p.includes("goalkeeper")) return "G";
-  if (p.includes("defender"))   return "D";
-  if (p.includes("midfielder")) return "M";
-  if (p.includes("attacker") || p.includes("forward")) return "F";
-  return null;
-}
-
-async function fetchApiPlayer(playerId, season, apiKey) {
+// api-sports.io のキーはブラウザに渡さず、Edge Function 側（Supabase Secrets）で保持する
+async function fetchApiPlayer(playerId) {
   try {
-    const r = await fetch(
-      `https://v3.football.api-sports.io/players?id=${playerId}&season=${season}`,
-      { headers: { "x-apisports-key": apiKey } }
-    );
-    if (!r.ok) return null;
-    const json = await r.json();
-    const entry = json?.response?.[0];
-    if (!entry) return null;
-    const player = entry.player;
-    const stats  = entry.statistics?.[0];
-    return {
-      id:          player.id,
-      name:        player.name,
-      number:      stats?.games?.number ?? null,
-      pos:         mapApiPosition(stats?.games?.position),
-      teamId:      stats?.team?.id   ?? null,
-      teamName:    stats?.team?.name ?? null,
-      appearances: stats?.games?.appearances ?? null,
-      photo:       player.photo ?? null,
-      fromApi:     true,
-    };
+    const { data, error } = await supabase.functions.invoke("player-info", {
+      body: { playerId },
+    });
+    if (error) return null;
+    return data?.player ?? null;
   } catch {
     return null;
   }
@@ -157,7 +133,6 @@ export default function PlayerDetail() {
     if (teamLoading || playerName) return;
 
     const base   = import.meta.env.BASE_URL ?? "/";
-    const apiKey = import.meta.env.VITE_APISPORTS_KEY;
     let cancelled = false;
 
     (async () => {
@@ -171,12 +146,9 @@ export default function PlayerDetail() {
         }
       } catch {}
 
-      // ② api-sports.io fallback（season=2025 → 2024）
-      if (apiKey) {
-        let apiInfo = await fetchApiPlayer(playerId, 2025, apiKey);
-        if (!apiInfo) apiInfo = await fetchApiPlayer(playerId, 2024, apiKey);
-        if (apiInfo) { if (!cancelled) setFallbackInfo(apiInfo); return; }
-      }
+      // ② api-sports.io fallback（Edge Function 経由、season=2025 → 2024）
+      const apiInfo = await fetchApiPlayer(playerId);
+      if (apiInfo) { if (!cancelled) setFallbackInfo(apiInfo); return; }
 
       if (!cancelled) setFallbackInfo(null);
     })();
